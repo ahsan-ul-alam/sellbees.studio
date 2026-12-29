@@ -7,6 +7,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 use function Laravel\Prompts\password;
 use function Laravel\Prompts\text;
@@ -29,7 +30,7 @@ class CreateAdminUser extends Command
             [
                 'email' => ['required', 'email', 'max:255'],
                 'name' => ['required', 'string', 'max:255'],
-                'password' => ['required', 'string', 'min:10'],
+                'password' => ['required', 'string', Password::defaults()],
             ],
         );
 

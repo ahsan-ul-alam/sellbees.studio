@@ -2,24 +2,24 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * Production-safe seeding: "php artisan db:seed --force".
+ *
+ * Only the first admin account is seeded. Everything else the website and
+ * admin panel need already exists without seeding: section content and
+ * settings fall back to config/*.php defaults, and the sample projects are
+ * added by the projects migration. No factories or fake data are used, so
+ * this also works on a server installed with "composer install --no-dev".
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
      * Seed the application's database.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $this->call(AdminUserSeeder::class);
     }
 }

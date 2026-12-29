@@ -114,4 +114,21 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | First Admin Account
+    |--------------------------------------------------------------------------
+    |
+    | Used once by "php artisan db:seed --force" (Database\Seeders\AdminUserSeeder)
+    | to create the first admin panel account on a fresh database. Ignored as
+    | soon as any user exists. Remove ADMIN_PASSWORD from .env after seeding.
+    |
+    */
+
+    'initial_admin' => [
+        'name' => env('ADMIN_NAME', 'Admin'),
+        'email' => env('ADMIN_EMAIL'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
 ];

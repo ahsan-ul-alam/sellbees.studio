@@ -2,6 +2,19 @@
 
 What has been built, newest first. Each entry lists what changed and how it was verified.
 
+## 2026-12-29 — Production-safe database seeding
+
+- **Problem found:** the stock `DatabaseSeeder` created `test@example.com` with the factory password `password` (a known admin login if ever run in production) and used factories/Faker, which a `composer install --no-dev` server does not have.
+- **Now:** `php artisan db:seed --force` runs only `AdminUserSeeder`, which creates the first admin from `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` (`config/auth.php` → `initial_admin`).
+  - One-time: does nothing once any user exists; never changes an existing account; never prints the password; password stored hashed.
+  - Enforces the admin password rules (10+ characters, letters and numbers) and a valid email.
+  - Without the variables: prompts when run in a terminal; in a deploy script it stops with a clear error instead of leaving no way in (never hangs waiting for input).
+  - No fake data. Section content and settings use config defaults; sample projects come from the projects migration.
+- `studio:create-admin` now uses the same password rules (it only required 10 characters).
+- `.env.example` documents the three `ADMIN_*` variables.
+- Tests: `DatabaseSeederTest` (10), `CreateAdminUserCommandTest` updated (5). Full suite **242 passed (1483 assertions)**; Pint passes.
+- Not yet run against PostgreSQL: the local `studio` role/database does not exist until the setup script is run with sudo.
+
 ## 2026-12-29 — Favicon, search and social sharing
 
 - **Favicon fixed.** `public/favicon.ico` was an empty file and `favicon.svg` an old placeholder "S" from an earlier theme. Generated from the Sellbees mark in `public/logo.png` (on a light tile so it reads on light and dark tabs): `favicon.ico` (16/32/48), `favicon-96x96.png`, `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`. Placeholder `favicon.svg` removed.
