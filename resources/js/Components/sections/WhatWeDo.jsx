@@ -34,7 +34,7 @@ function ServiceRow({ service, index, total, labels }) {
 
             <Reveal
                 delay={0.15}
-                className={`relative z-10 -mt-14 mx-3 rounded-md border border-bone/10 bg-coal/95 p-6 shadow-2xl shadow-black/60 backdrop-blur sm:mx-8 sm:p-8 lg:col-span-6 lg:mx-0 lg:mt-0 ${
+                className={`relative z-10 -mt-14 mx-3 rounded-md border border-bone/10 bg-coal/95 p-6 shadow-2xl shadow-black/60 sm:mx-8 sm:p-8 lg:col-span-6 lg:mx-0 lg:mt-0 ${
                     isReversed ? 'lg:col-start-1 lg:row-start-1 lg:-mr-24' : 'lg:col-start-7 lg:row-start-1 lg:-ml-24'
                 }`}
             >

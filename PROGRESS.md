@@ -2,6 +2,24 @@
 
 What has been built, newest first. Each entry lists what changed and how it was verified.
 
+## 2026-12-29 — Responsive and animation smoothness fixes
+
+- **Sideways scrolling on phones:** the home page was 403 px wide on a 390 px phone because slide-in animations started 48 px outside the screen. `SiteLayout` now uses `overflow-x: clip` (keeps sticky sections and scroll effects working). Measured after the fix: no horizontal overflow on the home page (390/768 px), case study pages (360/768 px) or any admin page (390 px; Appearance also at 768 px).
+- **Animations stacking / stutter:**
+  - Camera Flight captions no longer animate a blur filter (repainted every scroll frame over the 3D scene); they fade and slide only, and are hidden when fully transparent.
+  - Camera Flight intro holds at full strength for the first part of the scroll and clears before Scene 01, so they never overlap; a soft dark wash keeps it readable over passing frames on phones.
+  - Hero 3D camera renders at up to 1.5× on phones/touch devices and 1.75× elsewhere (was 2× plus antialiasing); the Camera Flight also treats touch devices as compact.
+  - Film grain is on its own GPU layer and stays still on phones and tablets (invisible at 5% opacity but costly).
+  - Background blur removed where it was invisible (95%-opaque service cards and contact form) but recalculated during their animations; the header keeps its frosted look with the lighter blur.
+  - Scroll reveals travel less (24–28 px instead of 40–48 px), run 0.7 s instead of 0.9 s, and delays are capped at 0.2 s, so a fast scroll no longer piles up overlapping animations.
+- **Hero 3D camera on phones:** the arm was unrealistically long (forearm ≈ 4–5× the hand) and hung down the whole screen. Now wrist-to-elbow is ≈ 1.4× the hand, with a sleeve and an upper arm that runs off the bottom of the frame. On phones the camera starts dead centre, then on scroll glides up, shrinks slightly and tilts its lens down at the headline, staying centred (it used to start above centre and end half off the right edge). Desktop movement unchanged.
+- **Header / mobile menu:**
+  - The full-screen menu was rendered inside the header, whose backdrop blur trapped it in the 72 px bar (overlap). It is now a **drawer that slides in from the left**, rendered into `<body>`, with a dimmed backdrop (tap to close), Escape, focus moved to Close and back to the menu button, page scroll locked without layout shift, and auto-close on page change or when the window widens to desktop.
+  - The menu button stays on the right (after "Start a project" on tablets); the drawer opens from the left.
+  - The inline links now appear from 1280 px (they collided with the logo and button between 1024 and ~1100 px); below that the drawer is used. Checked at 390, 768, 1024 and 1280 px.
+- Build OK, full suite **242 passed**, Pint passes.
+- Limitation: headless Chrome cannot reliably render scroll-triggered reveals or the scroll-linked 3D timing, so smoothness was not measured with a frame-rate tool; check on a real phone.
+
 ## 2026-12-29 — Production-safe database seeding
 
 - **Problem found:** the stock `DatabaseSeeder` created `test@example.com` with the factory password `password` (a known admin login if ever run in production) and used factories/Faker, which a `composer install --no-dev` server does not have.

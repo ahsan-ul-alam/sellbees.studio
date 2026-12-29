@@ -324,12 +324,18 @@ function buildCameraRig(materials, screenLines) {
             skin,
         ),
     );
+    // Wrist and forearm in real proportions (wrist to elbow ≈ 1.4× the hand), the
+    // forearm covered by a sleeve from mid-way, then the upper arm turning back
+    // toward the viewer so it leaves the frame instead of hanging down the screen.
+    const elbow = [-1.2, -1.5, 0.62];
     parts.add(limb([-0.76, -0.24, 0.34], [-0.86, -0.55, 0.38], 0.13, skin));
-    parts.add(limb([-0.86, -0.55, 0.38], [-1.5, -2.8, 0.7], 0.16, skin));
-    parts.add(limb([-0.93, -0.78, 0.41], [-1.7, -3.5, 0.8], 0.2, sleeve));
+    parts.add(limb([-0.86, -0.55, 0.38], [-1.0, -0.98, 0.47], 0.15, skin));
+    parts.add(limb([-0.98, -0.93, 0.46], elbow, 0.19, sleeve));
+    // Long enough to always run off the bottom of the frame, so it never ends in view.
+    parts.add(limb(elbow, [-0.95, -8, 1.8], 0.23, sleeve));
     const cuff = new Mesh(new TorusGeometry(0.19, 0.035, 12, 48), sleeve);
-    cuff.position.set(-0.93, -0.78, 0.41);
-    cuff.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(-0.77, -2.72, 0.39).normalize());
+    cuff.position.set(-0.98, -0.93, 0.46);
+    cuff.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(-0.22, -0.57, 0.16).normalize());
     parts.add(cuff);
 
     // Pivot around the middle of body + lens.
@@ -381,8 +387,12 @@ async function waitForFonts() {
  * @param {boolean} [options.reducedMotion]
  */
 export async function createHeroCamera({ canvas, modelUrl = null, screenLines = {}, getProgress, onFrame, reducedMotion = false }) {
-    const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Phones and high-density screens already look sharp at 1.5×; rendering at 2× with
+    // antialiasing on top costs ~2× the GPU time per frame and makes scrolling stutter.
+    const isCompact = window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, isCompact ? 1.5 : 1.75);
+    const renderer = new WebGLRenderer({ canvas, antialias: pixelRatio < 1.5, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(pixelRatio);
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = ACESFilmicToneMapping;
 
@@ -426,19 +436,24 @@ export async function createHeroCamera({ canvas, modelUrl = null, screenLines = 
     scene.add(pivot);
 
     // Layout depends on the viewport's shape.
-    let layout = { startScale: 1.55, endScale: 1.15, start: new Vector3(0, -0.05, 0), end: new Vector3(1.8, 0, 0) };
+    let layout = { startScale: 1.55, endScale: 1.15, start: new Vector3(0, -0.05, 0), end: new Vector3(1.8, 0, 0), endYaw: -1.0, endPitch: 0.06 };
 
     const computeLayout = (aspect) => {
         const halfHeight = CAMERA_DISTANCE * Math.tan(MathUtils.degToRad(CAMERA_FOV / 2));
         const halfWidth = halfHeight * aspect;
         const startScale = Math.min(1.55, (halfWidth * 2 * 0.62) / MODEL_WIDTH);
 
+        // Phones: start dead centre, then on scroll glide up and shrink a little so the
+        // camera sits centred above the headline (which rises from the bottom).
         if (aspect < 1) {
             return {
                 startScale,
-                endScale: startScale * 0.8,
-                start: new Vector3(0, halfHeight * 0.3, 0),
-                end: new Vector3(halfWidth * 0.16, halfHeight * 0.58, 0),
+                endScale: startScale * 0.66,
+                start: new Vector3(0, 0, 0),
+                end: new Vector3(0, halfHeight * 0.52, 0),
+                // Turn a little and tilt the lens down at the headline below.
+                endYaw: -0.35,
+                endPitch: 0.32,
             };
         }
 
@@ -447,6 +462,9 @@ export async function createHeroCamera({ canvas, modelUrl = null, screenLines = 
             endScale: Math.min(1.05, startScale * 0.75),
             start: new Vector3(0, -0.05, 0),
             end: new Vector3(halfWidth * 0.44, 0.05, 0),
+            // Turn the lens toward the headline on the left.
+            endYaw: -1.0,
+            endPitch: 0.06,
         };
     };
 
@@ -473,7 +491,11 @@ export async function createHeroCamera({ canvas, modelUrl = null, screenLines = 
         pivot.position.lerpVectors(layout.start, layout.end, move);
         pivot.position.y += Math.sin(move * Math.PI) * 0.25;
         pivot.scale.setScalar(MathUtils.lerp(layout.startScale, layout.endScale, move));
-        pivot.rotation.set(MathUtils.lerp(0.1, 0.06, move) + pointer.y * 0.08, MathUtils.lerp(0.45, -1.0, move) + pointer.x * 0.14, MathUtils.lerp(0.03, -0.04, move));
+        pivot.rotation.set(
+            MathUtils.lerp(0.1, layout.endPitch, move) + pointer.y * 0.08,
+            MathUtils.lerp(0.45, layout.endYaw, move) + pointer.x * 0.14,
+            MathUtils.lerp(0.03, -0.04, move),
+        );
 
         // Handheld breathing.
         if (!reducedMotion) {

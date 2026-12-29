@@ -207,7 +207,7 @@ export default function ContactSection({ id, content, options }) {
 
                 <Reveal delay={0.1} className="relative lg:col-span-7">
                     <div className="absolute -inset-px rounded-lg bg-gradient-to-br from-ember/60 via-ember/10 to-transparent" aria-hidden="true" />
-                    <div className="relative overflow-hidden rounded-lg bg-coal/95 backdrop-blur-xl">
+                    <div className="relative overflow-hidden rounded-lg bg-coal/95">
                         <div className="flex items-center justify-between border-b border-bone/10 px-6 py-4 sm:px-8">
                             <p className="eyebrow text-bone">{content.form_title}</p>
                             {content.reply_badge && (

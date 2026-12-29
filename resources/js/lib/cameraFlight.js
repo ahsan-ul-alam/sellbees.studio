@@ -322,7 +322,7 @@ async function waitForFonts() {
  * @param {boolean} [options.reducedMotion]
  */
 export async function createCameraFlight({ canvas, frames, photos = [], getProgress, onFrame, reducedMotion = false }) {
-    const isCompact = window.innerWidth < 768;
+    const isCompact = window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
     const renderer = new WebGLRenderer({ canvas, antialias: !isCompact, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompact ? 1.5 : 1.75));
     renderer.setClearColor(INK, 1);

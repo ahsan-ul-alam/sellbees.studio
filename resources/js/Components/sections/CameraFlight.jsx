@@ -29,14 +29,16 @@ function Chapter({ progress, chapter, index }) {
     const [start, end] = chapter.range;
     const fade = Math.min(0.04, (end - start) / 4);
     const keyframes = [start, start + fade, end - fade, end];
+    // Opacity and position only: both run on the GPU, so captions stay smooth over the 3D scene
+    // (an animated blur filter was repainted on every scroll frame).
     const opacity = useTransform(progress, keyframes, [0, 1, 1, 0]);
     const y = useTransform(progress, keyframes, [48, 0, 0, -48]);
-    const filter = useTransform(progress, keyframes, ['blur(10px)', 'blur(0px)', 'blur(0px)', 'blur(10px)']);
+    const visibility = useTransform(opacity, (value) => (value > 0.001 ? 'visible' : 'hidden'));
     const isRight = index % 2 === 1;
 
     return (
         <motion.div
-            style={{ opacity, y, filter }}
+            style={{ opacity, y, visibility }}
             className={`pointer-events-none absolute inset-x-5 bottom-28 flex sm:inset-x-10 sm:bottom-32 ${isRight ? 'sm:justify-end sm:text-right' : ''}`}
         >
             <div className="flex max-w-xl flex-col gap-4">
@@ -74,8 +76,10 @@ export default function CameraFlight({ id, content }) {
     const [status, setStatus] = useState('idle');
 
     const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] });
-    const introOpacity = useTransform(scrollYProgress, [0, 0.045], [1, 0]);
-    const introScale = useTransform(scrollYProgress, [0, 0.045], [1, 1.08]);
+    // Hold the intro briefly, then clear it before Scene 01 starts so the two never overlap.
+    const introOpacity = useTransform(scrollYProgress, [0, 0.015, CHAPTERS_START - 0.004], [1, 1, 0]);
+    const introScale = useTransform(scrollYProgress, [0, 0.015, CHAPTERS_START - 0.004], [1, 1, 1.06]);
+    const introVisibility = useTransform(introOpacity, (value) => (value > 0.001 ? 'visible' : 'hidden'));
     const letterbox = useTransform(scrollYProgress, [0, 0.08, 0.92, 1], ['0vh', '7vh', '7vh', '0vh']);
     const endOpacity = useTransform(scrollYProgress, [END_START, END_START + 0.05], [0, 1]);
     const endY = useTransform(scrollYProgress, [END_START, END_START + 0.05], [40, 0]);
@@ -257,13 +261,18 @@ export default function CameraFlight({ id, content }) {
                 </div>
 
                 {/* Intro title. */}
-                <motion.div style={{ opacity: introOpacity, scale: introScale }} className="pointer-events-none absolute inset-0 grid place-items-center px-5 text-center">
-                    <div className="flex max-w-4xl flex-col items-center gap-6">
+                <motion.div style={{ opacity: introOpacity, scale: introScale, visibility: introVisibility }} className="pointer-events-none absolute inset-0 grid place-items-center px-5 text-center">
+                    {/* Soft wash so the title stays readable over passing frames, strongest on narrow screens. */}
+                    <div
+                        className="absolute inset-0 bg-[radial-gradient(ellipse_75%_45%_at_center,color-mix(in_srgb,var(--color-ink)_80%,transparent)_0%,transparent_100%)] sm:bg-[radial-gradient(ellipse_55%_40%_at_center,color-mix(in_srgb,var(--color-ink)_55%,transparent)_0%,transparent_100%)]"
+                        aria-hidden="true"
+                    />
+                    <div className="relative flex max-w-4xl flex-col items-center gap-6">
                         {content.eyebrow && <Eyebrow>{content.eyebrow}</Eyebrow>}
                         <h2 id="flight-title" className="headline text-[length:calc(clamp(3rem,10vw,8.5rem)*var(--heading-scale,1))] text-bone [text-shadow:0_6px_60px_color-mix(in_srgb,var(--color-ink)_90%,transparent)]">
                             {content.title}
                         </h2>
-                        <p className="max-w-lg text-base leading-relaxed text-bone/75 sm:text-lg">{content.intro}</p>
+                        <p className="max-w-lg text-base leading-relaxed text-bone/85 [text-shadow:0_2px_18px_var(--color-ink)] sm:text-lg sm:text-bone/75">{content.intro}</p>
                         <span className="eyebrow mt-4 flex flex-col items-center gap-3 text-mist">
                             Scroll
                             <ArrowDown className="size-4 animate-bounce text-ember-ink" />
